@@ -1,0 +1,44 @@
+version: "3.9"
+services:
+  backend:
+    build: .
+    container_name: michael-backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DATABASE_URL=${DATABASE_URL}  # Supabase/Postgres connection string
+    volumes:
+      - .:/app
+    depends_on:
+      - db
+
+  frontend:
+    build: .
+    container_name: michael-frontend
+    command: streamlit run streamlit_app.py --server.port=8501 --server.address=0.0.0.0
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://backend:8000/ask
+    volumes:
+      - .:/app
+    depends_on:
+      - backend
+
+  db:
+    image: postgres:15
+    container_name: michael-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: business_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  db_data:
